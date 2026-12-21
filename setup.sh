@@ -52,4 +52,5 @@ else
     echo "Warning: $BASHRC does not exist; skipping loader installation." >&2
 fi
 
+source $HOME/.profile
 echo "Dotfiles installation completed."
