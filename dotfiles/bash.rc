@@ -1,0 +1,104 @@
+HISTCONTROL=ignoredups:erasedups
+HISTTIMEFORMAT="%F %T "
+
+__convert_seconds() {
+  local total_seconds=${1:-0}
+
+  if (( total_seconds < 2 )); then
+    echo ""
+    return 0
+  fi
+
+  if (( total_seconds < 300 )); then
+    is_long_run=false
+  else
+    is_long_run=true
+  fi
+
+  if [[ -n "$STY" ]]; then
+    session_info=$(screen -ls | grep "${STY}[[:space:]]")
+
+    if [[ "$session_info" == *"(Detached)"* ]]; then
+        is_detached=true
+    else
+        is_detached=false
+    fi
+  else
+    is_detached=false
+  fi
+
+  local days=$((total_seconds / 86400))
+  local remaining=$((total_seconds % 86400))
+
+  local hours=$((remaining / 3600))
+  remaining=$((remaining % 3600))
+
+  local minutes=$((remaining / 60))
+  local seconds=$((remaining % 60))
+
+  local output=""
+
+  [[ $days -gt 0 ]] && output+="${days}d "
+  [[ $hours -gt 0 ]] && output+="${hours}h "
+  [[ $minutes -gt 0 ]] && output+="${minutes}m "
+  [[ $seconds -gt 0 || -z "$output" ]] && output+="${seconds}s"
+
+  if [[ -t 0 && -z "$STY" ]]; then
+    is_tty=true
+  else
+    is_tty=false
+  fi
+
+  if ! $is_tty && { $is_long_run || $is_detached; }; then
+    output+=" ｢$(TZ=Asia/Kolkata date '+%Y-%m-%d %H:%M:%S')｣"
+  fi
+
+  echo "$output"
+}
+
+__preexec() {
+    _PS1_CMD_TIMER=${_PS1_CMD_TIMER:-$SECONDS}
+}
+
+__precmd() {
+    local _PS1_CMD_DURATION=$(($SECONDS - $_PS1_CMD_TIMER))
+    local _PS1_CMD_STATUS
+
+    unset _PS1_CMD_TIMER
+
+    if (( _PS1_CMD_DURATION > 2 )); then
+        # _PS1_CMD_DURATION=" ⏱ ${_PS1_CMD_DURATION}s"
+        _PS1_CMD_DURATION=$(__convert_seconds _PS1_CMD_DURATION)
+        _PS1_CMD_DURATION=" ⏱ ${_PS1_CMD_DURATION}"
+
+        if (( exit_code == 0 )); then
+            _PS1_CMD_STATUS='[OK]'
+        else
+            _PS1_CMD_STATUS='[FAIL]'
+        fi
+    else
+        _PS1_CMD_DURATION=""
+    fi
+
+    _PS1_CMD_RESULT="${_PS1_CMD_STATUS}${_PS1_CMD_DURATION}"
+}
+
+__bash_rc_prompt_command() {
+  __precmd
+
+  # handle for history
+  # history -a
+  # history -n
+
+  # for PS1
+  _PS1_PWD1=$(pwd)
+}
+
+PROMPT_COMMAND=__bash_rc_prompt_command
+
+trap '__preexec' DEBUG
+
+# PS1='\[\e]0;\u@\h: \w\a\]\[\e[38;5;33;3m\]${debian_chroot:+($debian_chroot)}\[\e[0;31;1m\]\u\[\e[33m\]@\[\e[36m\]\h \[\e[93m\]${_PS1_PWD1:+$PWD}\[\e[33m\] \[\e[0;96;3m\]${_PS1_CMD_RESULT}\n\[\e[0;38;5;101;1m\]${VIRTUAL_ENV_PROMPT}\[\e[0m\] \[\e[38;5;212;1m\]\$\[\e[0m\] '
+if [[ $- == *i* ]]; then
+    PS1='\[\e]0;\u@\h: \w\a\]\[\e[38;5;33;3m\]${debian_chroot:+($debian_chroot)}\[\e[0;31;1m\]\u\[\e[33m\]@\[\e[36m\]\h \[\e[93m\]${_PS1_PWD1:+$PWD}\[\e[33m\] \[\e[0;96;3m\]${_PS1_CMD_RESULT}\n\[\e[0;38;5;101;1m\]${VIRTUAL_ENV_PROMPT}\[\e[0m\] \[\e[38;5;212;1m\]\$\[\e[0m\] '
+fi

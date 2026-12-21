@@ -1,0 +1,13 @@
+___load_rc_files() {
+    local script_dir rc_file
+
+    script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || return 1
+
+    for rc_file in "$script_dir"/*.rc; do
+        [[ -f "$rc_file" ]] || continue
+        source "$rc_file"
+    done
+}
+
+___load_rc_files
+unset -f ___load_rc_files
