@@ -11,3 +11,28 @@ ___load_rc_files() {
 
 ___load_rc_files
 unset -f ___load_rc_files
+
+
+___symlink_underscored_files() {
+    local script_dir syfd syfd_target
+
+    script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || return 1
+
+    for syfd in "$script_dir"/__*; do
+        [[ -e "$syfd" || -L "$syfd" ]] || continue
+
+        syfd_target="$(basename -- "$syfd")"
+        syfd_target="${syfd_target//__/.}"
+        syfd_target="$HOME/$syfd_target"
+
+        if [[ ! -e "$syfd_target" && ! -L "$syfd_target" ]]; then
+            ln -s -- "$syfd" "$syfd_target" || {
+                echo "Failed to symlink: $syfd_target" >&2
+                continue
+            }
+        fi
+    done
+}
+
+___symlink_underscored_files
+unset -f ___symlink_underscored_files

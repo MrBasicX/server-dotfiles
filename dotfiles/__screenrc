@@ -1,0 +1,16 @@
+# useful
+term screen-256color
+startup_message off
+
+# this line makes Detach and Re-attach without losing the regions/windows layout
+layout save default
+
+
+# this will stop exit with using Ctrl+a+d
+setenv IGNOREEOF 8
+
+# use f1 for detach
+bindkey -k k1 detach
+
+# use f2 for rename
+bindkey -k k2 title

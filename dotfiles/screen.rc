@@ -1,0 +1,21 @@
+sessions () {
+  screen -list | python3 -c "import sys, re; print('\n'.join([f'{_} ({__})' for _, __ in re.findall(r'\b\d+\.(\w+)\b.*?\((attached|detached)\)(?:\b|$)', sys.stdin.read().strip().lower(), flags=re.MULTILINE|re.IGNORECASE)]))"
+}
+
+session () {
+  screen -R -D $1
+}
+
+_session_completions()
+{
+  if [ "${#COMP_WORDS[@]}" != "2" ]; then
+    return
+  fi
+  OUT=`screen -list | python3 -c "import sys, re; print('+'.join([f'{_}' for _, __ in re.findall(r'\b\d+\.(\w+)\b.*?\((attached|detached)\)(?:\b|$)', sys.stdin.read().strip().lower(), flags=re.MULTILINE|re.IGNORECASE) if _.startswith('${COMP_WORDS[1]}'.strip())]))"`
+  IFS='+'
+  for x in $OUT; do
+    COMPREPLY+=($x)
+  done
+}
+
+complete -F _session_completions session

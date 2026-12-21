@@ -1,0 +1,4 @@
+alias ll='ls -lhta'
+alias la='ls -A'
+alias l='ls -CFA'
+alias xc='exit'
